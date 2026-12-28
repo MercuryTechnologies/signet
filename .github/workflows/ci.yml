@@ -49,7 +49,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: haskell-actions/run-ormolu@f15613427428a49a241fa0331881dcf4cc118121 # v21
+      - uses: tfausak/ormolu-setup-action@db10716abc1916b53ee729239a1685ce0c01ddfe # v1
+        with:
+          version: 0.8.0.2 # Keep in sync with the version provided by default.nix.
+      - run: ormolu --mode check --check-idempotence $(git ls-files '*.hs')
   build:
     name: GHC ${{ matrix.ghc }} on ${{ matrix.os }}
     needs: meta
