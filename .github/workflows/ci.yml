@@ -49,7 +49,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: haskell-actions/run-ormolu@f15613427428a49a241fa0331881dcf4cc118121 # v21
+      - uses: tfausak/ormolu-setup-action@db10716abc1916b53ee729239a1685ce0c01ddfe # v1
+        with:
+          version: 0.8.0.2 # Keep in sync with the version provided by default.nix.
+      - run: ormolu --mode check --check-idempotence $(git ls-files '*.hs')
   build:
     name: GHC ${{ matrix.ghc }} on ${{ matrix.os }}
     needs: meta
@@ -101,6 +104,7 @@ jobs:
       - run: cabal run signet-test-suite
   release:
     name: Release
+    if: ${{ github.event_name == 'release' }}
     needs:
       - meta
       - build
@@ -112,10 +116,8 @@ jobs:
         with:
           name: ${{ github.sha }}-ubuntu-latest-9.12
       - run: tar --extract --file artifact.tar --verbose
-      - if: ${{ github.event_name == 'release' }}
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: artifact/${{ needs.meta.outputs.name }}-${{ needs.meta.outputs.version }}.tar.gz
-      - run: echo PUBLISH=${{ github.event_name == 'release' && '--publish' || '' }} >> $GITHUB_ENV
-      - run: cabal upload $PUBLISH --token '${{ secrets.HACKAGE_TOKEN }}' artifact/${{ needs.meta.outputs.name }}-${{ needs.meta.outputs.version }}.tar.gz
-      - run: cabal --http-transport=plain-http upload --documentation $PUBLISH --token '${{ secrets.HACKAGE_TOKEN }}' artifact/${{ needs.meta.outputs.name }}-${{ needs.meta.outputs.version }}-docs.tar.gz
+      - run: cabal upload --publish --token '${{ secrets.HACKAGE_TOKEN }}' artifact/${{ needs.meta.outputs.name }}-${{ needs.meta.outputs.version }}.tar.gz
+      - run: cabal --http-transport=plain-http upload --documentation --publish --token '${{ secrets.HACKAGE_TOKEN }}' artifact/${{ needs.meta.outputs.name }}-${{ needs.meta.outputs.version }}-docs.tar.gz
