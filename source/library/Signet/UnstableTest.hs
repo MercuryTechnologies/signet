@@ -8,6 +8,11 @@ import qualified Data.Text.Encoding as Text
 import qualified Data.Time as Time
 import qualified Heck as Test
 import qualified Signet.Unstable as Signet
+import qualified Signet.Unstable.Exception.InvalidId as InvalidId
+import qualified Signet.Unstable.Exception.InvalidSignature as InvalidSignature
+import qualified Signet.Unstable.Exception.InvalidSymmetricSignature as InvalidSymmetricSignature
+import qualified Signet.Unstable.Exception.InvalidTimestamp as InvalidTimestamp
+import qualified Signet.Unstable.Exception.InvalidVerifier as InvalidVerifier
 import qualified Signet.Unstable.Exception.SignetException as SignetException
 import qualified Signet.Unstable.Exception.ToleranceException as ToleranceException
 import qualified Signet.Unstable.Exception.VerificationException as VerificationException
@@ -111,6 +116,50 @@ spec test = Test.describe test "Signet.Unstable" $ do
             (Ascii.pack "Hello, world!")
             (Ascii.pack "v1,0000000000000000000000000000000000000000000=")
       Test.assertEq test result (Left (SignetException.VerificationException . VerificationException.MkVerificationException . Id.MkId $ Ascii.pack "i"))
+
+    Test.it test "fails with an invalid verifier" $ do
+      result <-
+        Exception.try $
+          Signet.verifyWebhookByteString
+            (Ascii.pack "invalid")
+            (Ascii.pack "i")
+            (Ascii.pack "0")
+            (Ascii.pack "Hello, world!")
+            (Ascii.pack "v1,IywpE5NXy+JdAScgR7j5Pt59GjmazD7iJuVsQoRZFyw=")
+      Test.assertEq test result (Left (SignetException.InvalidVerifierException . InvalidVerifier.MkInvalidVerifier $ Ascii.pack "invalid"))
+
+    Test.it test "fails with an invalid ID" $ do
+      result <-
+        Exception.try $
+          Signet.verifyWebhookByteString
+            (Ascii.pack "whsec_bXlzZWNyZXRrZXkxMjM0NQ==")
+            (Ascii.pack "invalid.id")
+            (Ascii.pack "0")
+            (Ascii.pack "Hello, world!")
+            (Ascii.pack "v1,IywpE5NXy+JdAScgR7j5Pt59GjmazD7iJuVsQoRZFyw=")
+      Test.assertEq test result (Left (SignetException.InvalidIdException . InvalidId.MkInvalidId $ Ascii.pack "invalid.id"))
+
+    Test.it test "fails with an invalid timestamp" $ do
+      result <-
+        Exception.try $
+          Signet.verifyWebhookByteString
+            (Ascii.pack "whsec_bXlzZWNyZXRrZXkxMjM0NQ==")
+            (Ascii.pack "i")
+            (Ascii.pack "invalid")
+            (Ascii.pack "Hello, world!")
+            (Ascii.pack "v1,IywpE5NXy+JdAScgR7j5Pt59GjmazD7iJuVsQoRZFyw=")
+      Test.assertEq test result (Left (SignetException.InvalidTimestampException . InvalidTimestamp.MkInvalidTimestamp $ Ascii.pack "invalid"))
+
+    Test.it test "fails with an invalid signature" $ do
+      result <-
+        Exception.try $
+          Signet.verifyWebhookByteString
+            (Ascii.pack "whsec_bXlzZWNyZXRrZXkxMjM0NQ==")
+            (Ascii.pack "i")
+            (Ascii.pack "0")
+            (Ascii.pack "Hello, world!")
+            (Ascii.pack "v1,invalid")
+      Test.assertEq test result (Left (SignetException.InvalidSignatureException . InvalidSignature.InvalidSymmetricSignature . InvalidSymmetricSignature.MkInvalidSymmetricSignature $ Ascii.pack "invalid"))
 
   Test.describe test "verifyWebhook" $ do
     Test.it test "succeeds with a valid signature" $ do

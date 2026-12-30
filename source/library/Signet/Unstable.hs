@@ -35,6 +35,9 @@ import qualified Signet.Unstable.Type.Verifier as Verifier
 
 -- | Verifies a webhook with 'Text.Text' values. This is a wrapper around
 -- 'verifyWebhookByteString' that assumes all values are encoded as UTF-8.
+--
+-- Throws a 'SignetException.SignetException' if any of the arguments can't be
+-- parsed or if the webhook is invalid.
 verifyWebhookText ::
   (MonadIO.MonadIO m, Exception.MonadThrow m) =>
   -- | A 'Verifier.Verifier' for the webhook. Typically this will be
@@ -67,6 +70,9 @@ verifyWebhookText v i t p s =
 -- | Verifies a webhook with 'ByteString.ByteString' values. This is a
 -- wrapper around 'verifyWebhook'. See 'verifyWebhookText' for a description of
 -- the arguments.
+--
+-- Throws a 'SignetException.SignetException' if any of the arguments can't be
+-- parsed or if the webhook is invalid.
 verifyWebhookByteString ::
   (MonadIO.MonadIO m, Exception.MonadThrow m) =>
   -- | 'Verifier.Verifier'
@@ -81,9 +87,9 @@ verifyWebhookByteString ::
   ByteString.ByteString ->
   m Signature.Signature
 verifyWebhookByteString v i t p s = do
-  verifier <- Either.throw $ parseVerifier v
-  id_ <- Either.throw $ parseId i
-  timestamp <- Either.throw $ parseTimestamp t
+  verifier <- Either.throw . Bifunctor.first SignetException.InvalidVerifierException $ parseVerifier v
+  id_ <- Either.throw . Bifunctor.first SignetException.InvalidIdException $ parseId i
+  timestamp <- Either.throw . Bifunctor.first SignetException.InvalidTimestampException $ parseTimestamp t
   let payload = Payload.MkPayload p
   let message =
         Message.MkMessage
@@ -91,13 +97,13 @@ verifyWebhookByteString v i t p s = do
             Message.timestamp = timestamp,
             Message.payload = payload
           }
-  (_, signatures) <- Either.throw $ parseSignatures s
+  (_, signatures) <- Either.throw . Bifunctor.first SignetException.InvalidSignatureException $ parseSignatures s
   verifyWebhook verifier message signatures
 
 -- | Verifies a webhook. This is a wrapper around 'verifyWebhookWith' that uses
 -- 'typicalTolerance' and the current time.
 --
--- Throws an exception if the webhook is invalid.
+-- Throws a 'SignetException.SignetException' if the webhook is invalid.
 verifyWebhook ::
   (MonadIO.MonadIO m, Exception.MonadThrow m) =>
   Verifier.Verifier ->
