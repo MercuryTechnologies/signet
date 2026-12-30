@@ -1,6 +1,7 @@
 module Signet.Unstable.Type.MessageTest where
 
 import qualified Control.Monad.Catch as Exception
+import qualified Data.ByteArray.Encoding as Encoding
 import qualified Data.ByteString as ByteString
 import qualified Data.ByteString.Char8 as Ascii
 import qualified Heck as Test
@@ -8,6 +9,7 @@ import qualified Signet.Unstable.Exception.InvalidId as InvalidId
 import qualified Signet.Unstable.Exception.InvalidMessage as InvalidMessage
 import qualified Signet.Unstable.Exception.InvalidTimestamp as InvalidTimestamp
 import qualified Signet.Unstable.Extra.Either as Either
+import qualified Signet.Unstable.Type.EndpointId as EndpointId
 import qualified Signet.Unstable.Type.Id as Id
 import qualified Signet.Unstable.Type.Message as Message
 import qualified Signet.Unstable.Type.Payload as Payload
@@ -54,3 +56,12 @@ spec test = Test.describe test "Signet.Unstable.Type.Message" $ do
                 Message.payload = payload
               }
       Test.assertEq test (Message.render message) (Ascii.pack "i.0.p")
+
+  Test.describe test "hashForEndpoint" $ do
+    Test.it test "matches the Standard Webhooks example" $ do
+      endpointId <- Either.throw . EndpointId.parse $ Ascii.pack "ep_2fVZdC8Kx9TR4ZoCqHWt3NnLgRb"
+      message <- Either.throw . Message.parse $ Ascii.pack "msg_2KWPBgLlAfxdpx2AI54pPJ85f4W.1674087231.{\"type\":\"contact.created\",\"timestamp\":\"2022-11-03T20:26:10.344522Z\",\"data\":{\"id\":\"1f81eb52-5198-4599-803e-771906343485\"}}"
+      Test.assertEq
+        test
+        (Encoding.convertToBase Encoding.Base64 $ Message.hashForEndpoint endpointId message)
+        (Ascii.pack "YXCi5iN+rjB+iEb6bvg1XbWbVBL+r2S+as3k3n1Ih/A=")

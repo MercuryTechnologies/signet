@@ -62,6 +62,8 @@ library
     Signet.Unstable
     Signet.Unstable.Exception.InvalidAsymmetricSignature
     Signet.Unstable.Exception.InvalidAsymmetricSignatureTest
+    Signet.Unstable.Exception.InvalidEndpointId
+    Signet.Unstable.Exception.InvalidEndpointIdTest
     Signet.Unstable.Exception.InvalidId
     Signet.Unstable.Exception.InvalidIdTest
     Signet.Unstable.Exception.InvalidMessage
@@ -98,6 +100,8 @@ library
     Signet.Unstable.Extra.MaybeTest
     Signet.Unstable.Type.AsymmetricSignature
     Signet.Unstable.Type.AsymmetricSignatureTest
+    Signet.Unstable.Type.EndpointId
+    Signet.Unstable.Type.EndpointIdTest
     Signet.Unstable.Type.Id
     Signet.Unstable.Type.IdTest
     Signet.Unstable.Type.Message

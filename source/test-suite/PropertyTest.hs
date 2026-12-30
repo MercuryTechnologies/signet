@@ -4,6 +4,7 @@ import qualified Control.Exception as Exception
 import qualified Data.ByteString as ByteString
 import qualified Data.ByteString.Char8 as Ascii
 import qualified Signet.Unstable.Exception.VerificationException as VerificationException
+import qualified Signet.Unstable.Type.EndpointId as EndpointId
 import qualified Signet.Unstable.Type.Id as Id
 import qualified Signet.Unstable.Type.Message as Message
 import qualified Signet.Unstable.Type.Payload as Payload
@@ -25,6 +26,7 @@ testTree =
     [ Tasty.testGroup
         "round trip through parse and render"
         [ roundTrip "Id" genId Id.parse Id.render,
+          roundTrip "EndpointId" genEndpointId EndpointId.parse EndpointId.render,
           roundTrip "Timestamp" genTimestamp Timestamp.parse Timestamp.render,
           roundTrip "Message" genRawMessage Message.parse Message.render,
           roundTrip "Secret" genRawSecret Secret.parse Secret.render,
@@ -36,6 +38,7 @@ testTree =
         "sign and verify"
         [ QuickCheck.testProperty "succeeds with a symmetric signature" symmetricSucceeds,
           QuickCheck.testProperty "succeeds with an asymmetric signature" asymmetricSucceeds,
+          QuickCheck.testProperty "succeeds with a v2a signature" asymmetricV2Succeeds,
           QuickCheck.testProperty "fails with a different payload" differentPayloadFails,
           QuickCheck.testProperty "succeeds with other signatures in the header" otherSignaturesSucceeds
         ]
@@ -72,6 +75,18 @@ asymmetricSucceeds =
     let actual = Verifier.verify verifier message (Signatures.MkSignatures [signature])
     actual QuickCheck.=== Right signature
 
+asymmetricV2Succeeds :: QuickCheck.Property
+asymmetricV2Succeeds =
+  QuickCheck.forAll genEndpointId $ \rawEndpointId ->
+    QuickCheck.forAll genMessage $ \message -> do
+      let endpointId = parseOrThrow EndpointId.parse rawEndpointId
+      -- These are a matching pair of keys.
+      let secretKey = parseOrThrow SecretKey.parse $ Ascii.pack "whsk_QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU="
+      let publicKey = parseOrThrow PublicKey.parse $ Ascii.pack "whpk_wuzPrKxPfWpJSsXgyg/MEoMGvjs5SjDO4ad6X4ZYqqg="
+      let signature = Signer.sign (Signer.AsymmetricV2 endpointId secretKey) message
+      let actual = Verifier.verify (Verifier.AsymmetricV2 endpointId publicKey) message (Signatures.MkSignatures [signature])
+      actual QuickCheck.=== Right signature
+
 differentPayloadFails :: QuickCheck.Property
 differentPayloadFails =
   QuickCheck.forAll genRawSecret $ \rawSecret ->
@@ -101,6 +116,9 @@ genByteString = ByteString.pack <$> QuickCheck.arbitrary
 
 genId :: QuickCheck.Gen ByteString.ByteString
 genId = QuickCheck.suchThat (ByteString.filter (/= Id.separator) <$> genByteString) $ not . ByteString.null
+
+genEndpointId :: QuickCheck.Gen ByteString.ByteString
+genEndpointId = genId
 
 -- | Generates timestamps from 1970 through 9999.
 genTimestamp :: QuickCheck.Gen ByteString.ByteString
@@ -132,13 +150,14 @@ genSignature :: QuickCheck.Gen ByteString.ByteString
 genSignature =
   QuickCheck.oneof
     [ mappend (Ascii.pack "v1,") <$> genBase64 32,
-      mappend (Ascii.pack "v1a,") <$> genBase64 64
+      mappend (Ascii.pack "v1a,") <$> genBase64 64,
+      mappend (Ascii.pack "v2a,") <$> genBase64 64
     ]
 
 -- | Generates signatures that are almost always unknown or malformed.
 genOtherSignature :: QuickCheck.Gen ByteString.ByteString
 genOtherSignature = do
-  prefix <- QuickCheck.elements ["", "v1,", "v1a,"]
+  prefix <- QuickCheck.elements ["", "v1,", "v1a,", "v2a,"]
   mappend (Ascii.pack prefix) . ByteString.filter (/= Signatures.separator) <$> genByteString
 
 -- | Generates the Base64 encoding of the given number of bytes. There's only one

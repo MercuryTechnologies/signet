@@ -10,8 +10,13 @@ import qualified Signet.Unstable.Type.AsymmetricSignature as AsymmetricSignature
 import qualified Signet.Unstable.Type.SymmetricSignature as SymmetricSignature
 
 data Signature
-  = Asymmetric AsymmetricSignature.AsymmetricSignature
-  | Symmetric SymmetricSignature.SymmetricSignature
+  = -- | The @v1a@ scheme. Standard Webhooks deprecated this in favor of @v2a@,
+    -- which is 'AsymmetricV2'.
+    Asymmetric AsymmetricSignature.AsymmetricSignature
+  | -- | The @v2a@ scheme.
+    AsymmetricV2 AsymmetricSignature.AsymmetricSignature
+  | -- | The @v1@ scheme.
+    Symmetric SymmetricSignature.SymmetricSignature
   deriving (Eq, Show)
 
 separator :: Word.Word8
@@ -19,6 +24,9 @@ separator = 0x2c
 
 asymmetricPrefix :: ByteString.ByteString
 asymmetricPrefix = Ascii.pack "v1a"
+
+asymmetricV2Prefix :: ByteString.ByteString
+asymmetricV2Prefix = Ascii.pack "v2a"
 
 symmetricPrefix :: ByteString.ByteString
 symmetricPrefix = Ascii.pack "v1"
@@ -31,6 +39,9 @@ parse prefixed = do
       | prefix == asymmetricPrefix ->
           Bifunctor.bimap InvalidSignature.InvalidAsymmetricSignature (Right . Asymmetric) $
             AsymmetricSignature.parse byteString
+      | prefix == asymmetricV2Prefix ->
+          Bifunctor.bimap InvalidSignature.InvalidAsymmetricSignature (Right . AsymmetricV2) $
+            AsymmetricSignature.parse byteString
       | prefix == symmetricPrefix ->
           Bifunctor.bimap InvalidSignature.InvalidSymmetricSignature (Right . Symmetric) $
             SymmetricSignature.parse byteString
@@ -41,6 +52,10 @@ render signature =
   case signature of
     Asymmetric asymmetricSignature ->
       asymmetricPrefix
+        <> ByteString.singleton separator
+        <> AsymmetricSignature.render asymmetricSignature
+    AsymmetricV2 asymmetricSignature ->
+      asymmetricV2Prefix
         <> ByteString.singleton separator
         <> AsymmetricSignature.render asymmetricSignature
     Symmetric symmetricSignature ->
