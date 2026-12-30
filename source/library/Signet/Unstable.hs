@@ -151,7 +151,9 @@ parseTimestamp = Timestamp.parse
 parseMessage :: ByteString.ByteString -> Either InvalidMessage.InvalidMessage Message.Message
 parseMessage = Message.parse
 
--- | Alias for 'Signatures.parse'.
+-- | Alias for 'Signatures.parse'. Malformed signatures are ignored as long as at
+-- least one known signature is valid. Otherwise this fails with the first
+-- malformed one.
 parseSignatures ::
   ByteString.ByteString ->
   Either InvalidSignature.InvalidSignature ([UnknownSignature.UnknownSignature], Signatures.Signatures)
