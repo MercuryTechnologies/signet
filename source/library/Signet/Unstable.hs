@@ -143,9 +143,17 @@ parseVerifier = Verifier.parse
 parseId :: ByteString.ByteString -> Either InvalidId.InvalidId Id.Id
 parseId = Id.parse
 
+-- | Alias for 'Id.render'.
+renderId :: Id.Id -> ByteString.ByteString
+renderId = Id.render
+
 -- | Alias for 'Timestamp.parse'.
 parseTimestamp :: ByteString.ByteString -> Either InvalidTimestamp.InvalidTimestamp Timestamp.Timestamp
 parseTimestamp = Timestamp.parse
+
+-- | Alias for 'Timestamp.render'.
+renderTimestamp :: Timestamp.Timestamp -> ByteString.ByteString
+renderTimestamp = Timestamp.render
 
 -- | Alias for 'Message.parse'.
 parseMessage :: ByteString.ByteString -> Either InvalidMessage.InvalidMessage Message.Message
@@ -158,6 +166,10 @@ parseSignatures ::
   ByteString.ByteString ->
   Either InvalidSignature.InvalidSignature ([UnknownSignature.UnknownSignature], Signatures.Signatures)
 parseSignatures = Signatures.parse
+
+-- | Alias for 'Signatures.render'.
+renderSignatures :: Signatures.Signatures -> ByteString.ByteString
+renderSignatures = Signatures.render
 
 -- | Alias for 'Verifier.Asymmetric'.
 pattern AsymmetricVerifier :: PublicKey.PublicKey -> Verifier.Verifier
@@ -196,3 +208,7 @@ pattern SymmetricSignature :: SymmetricSignature.SymmetricSignature -> Signature
 pattern SymmetricSignature symmetricSignature = Signature.Symmetric symmetricSignature
 
 {-# COMPLETE AsymmetricSignature, SymmetricSignature #-}
+
+-- | Alias for 'Signature.render'.
+renderSignature :: Signature.Signature -> ByteString.ByteString
+renderSignature = Signature.render
