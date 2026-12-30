@@ -33,6 +33,11 @@ spec test = Test.describe test "Signet.Unstable.Type.Signer" $ do
       let actual = Signer.parse byteString
       Test.assertEq test actual (Left (InvalidSigner.MkInvalidSigner byteString))
 
+    Test.it test "fails with an empty secret" $ do
+      let byteString = Ascii.pack "whsec_"
+      let actual = Signer.parse byteString
+      Test.assertEq test actual (Left (InvalidSigner.MkInvalidSigner byteString))
+
   Test.describe test "render" $ do
     Test.it test "works with a secret key" $ do
       let byteString = Ascii.pack "whsk_QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU="

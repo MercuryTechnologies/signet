@@ -19,6 +19,11 @@ spec test = Test.describe test "Signet.Unstable.Type.Secret" $ do
       let result = Secret.parse byteString
       Test.assertEq test result (Left (InvalidSecret.MkInvalidSecret byteString))
 
+    Test.it test "fails with an empty secret" $ do
+      let byteString = Ascii.pack "whsec_"
+      let result = Secret.parse byteString
+      Test.assertEq test result (Left (InvalidSecret.MkInvalidSecret byteString))
+
     Test.it test "succeeds with valid input" $ do
       let result = Secret.parse $ Ascii.pack "whsec_MDEyMzQ1Njc4OQ=="
       let secret = Secret.MkSecret . ByteArray.convert $ Ascii.pack "0123456789"
