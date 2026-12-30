@@ -29,8 +29,9 @@ parse x = do
 
 render :: Message -> ByteString.ByteString
 render message =
-  Id.render (id_ message)
-    <> ByteString.singleton Id.separator
-    <> Timestamp.render (timestamp message)
-    <> ByteString.singleton Id.separator
-    <> Payload.unwrap (payload message)
+  ByteString.intercalate
+    (ByteString.singleton Id.separator)
+    [ Id.render $ id_ message,
+      Timestamp.render $ timestamp message,
+      Payload.unwrap $ payload message
+    ]
