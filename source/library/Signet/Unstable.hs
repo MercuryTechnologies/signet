@@ -152,7 +152,7 @@ parseMessage :: ByteString.ByteString -> Either InvalidMessage.InvalidMessage Me
 parseMessage = Message.parse
 
 -- | Alias for 'Signatures.parse'. Malformed signatures are ignored as long as at
--- least one known signature is valid. Otherwise this fails with the first
+-- least one known signature is well formed. Otherwise this fails with the first
 -- malformed one.
 parseSignatures ::
   ByteString.ByteString ->

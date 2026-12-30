@@ -20,20 +20,20 @@ separator = 0x20
 -- | Parses a space separated list of signatures. Unknown signatures are returned
 -- separately.
 --
--- If at least one known signature is valid, then malformed ones are ignored.
--- That way one bad signature doesn't prevent a good one from being verified. If
--- there are malformed signatures and no valid ones, then this fails with the
--- first malformed one.
+-- If at least one known signature is well formed, then malformed ones are
+-- ignored. That way a malformed signature doesn't prevent another one from being
+-- verified. If there are malformed signatures and no well formed ones, then this
+-- fails with the first malformed one.
 parse :: ByteString.ByteString -> Either InvalidSignature.InvalidSignature ([UnknownSignature.UnknownSignature], Signatures)
 parse byteString =
   let (malformed, parsed) =
         Either.partitionEithers
           . fmap Signature.parse
           $ ByteString.split separator byteString
-      (unknown, valid) = Either.partitionEithers parsed
+      (unknown, known) = Either.partitionEithers parsed
    in case malformed of
-        invalidSignature : _ | null valid -> Left invalidSignature
-        _ -> Right (unknown, MkSignatures valid)
+        invalidSignature : _ | null known -> Left invalidSignature
+        _ -> Right (unknown, MkSignatures known)
 
 render :: Signatures -> ByteString.ByteString
 render =
