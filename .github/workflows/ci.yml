@@ -9,6 +9,8 @@ on:
   release:
     types:
       - created
+permissions:
+  contents: read
 jobs:
   meta:
     runs-on: ubuntu-latest
