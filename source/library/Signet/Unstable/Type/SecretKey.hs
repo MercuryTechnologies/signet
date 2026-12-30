@@ -20,7 +20,7 @@ prefix :: ByteString.ByteString
 prefix = Ascii.pack "whsk_"
 
 parse :: ByteString.ByteString -> Either InvalidSecretKey.InvalidSecretKey SecretKey
-parse prefixed = Maybe.note (InvalidSecretKey.MkInvalidSecretKey prefixed) $ do
+parse prefixed = Maybe.note InvalidSecretKey.MkInvalidSecretKey $ do
   encoded <- ByteString.stripPrefix prefix prefixed
   byteString <- Either.hush $ Encoding.convertFromBase Encoding.Base64 encoded
   fmap MkSecretKey

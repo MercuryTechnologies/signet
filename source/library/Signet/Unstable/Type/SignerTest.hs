@@ -32,12 +32,12 @@ spec test = Test.describe test "Signet.Unstable.Type.Signer" $ do
     Test.it test "fails with invalid input" $ do
       let byteString = Ascii.pack "invalid"
       let actual = Signer.parse byteString
-      Test.assertEq test actual (Left (InvalidSigner.MkInvalidSigner byteString))
+      Test.assertEq test actual (Left InvalidSigner.MkInvalidSigner)
 
     Test.it test "fails with an empty secret" $ do
       let byteString = Ascii.pack "whsec_"
       let actual = Signer.parse byteString
-      Test.assertEq test actual (Left (InvalidSigner.MkInvalidSigner byteString))
+      Test.assertEq test actual (Left InvalidSigner.MkInvalidSigner)
 
   Test.describe test "render" $ do
     Test.it test "works with a secret key" $ do

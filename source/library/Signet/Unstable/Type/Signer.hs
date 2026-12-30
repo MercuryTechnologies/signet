@@ -29,7 +29,7 @@ parse byteString = case SecretKey.parse byteString of
   Right secretKey -> Right $ Asymmetric secretKey
   Left _ -> case Secret.parse byteString of
     Right secret -> Right $ Symmetric secret
-    Left _ -> Left $ InvalidSigner.MkInvalidSigner byteString
+    Left _ -> Left InvalidSigner.MkInvalidSigner
 
 -- | There's no standard way to render an endpoint ID along with a key, so this
 -- only renders the key for 'AsymmetricV2'. Parsing that gives an 'Asymmetric'
