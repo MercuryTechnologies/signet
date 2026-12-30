@@ -42,10 +42,17 @@ import qualified Signet.Unstable.Type.Verifier as Verifier
 -- | Verifies a webhook with 'Text.Text' values. This is a wrapper around
 -- 'verifyWebhookByteString' that assumes all values are encoded as UTF-8.
 --
--- The webhook is valid if any of the verifiers match any of the signatures. Use
--- 'pure' if you only have one verifier. Use more than one to rotate keys or to
--- move from one scheme to another. For example, this accepts both @v2a@ and an
--- older scheme:
+-- The webhook is valid if any of the verifiers match any of the signatures, so
+-- you must trust every one of them for the endpoint that received the webhook.
+-- Don't pool keys from unrelated endpoints or tenants. This function doesn't
+-- know which endpoint received the webhook. In particular, an
+-- 'AsymmetricV2Verifier' only checks against its own endpoint ID, which may be
+-- for a different endpoint. It's up to you to select the right verifiers from
+-- trusted configuration.
+--
+-- Use 'pure' if you only have one verifier. Use more than one to rotate keys or
+-- to move from one scheme to another. For example, this accepts both @v2a@ and
+-- an older scheme for the same endpoint:
 --
 -- > getVerifiers :: IO (NonEmpty Verifier)
 -- > getVerifiers = do
@@ -100,6 +107,9 @@ verifyWebhookText verifiers i t p s =
 -- wrapper around 'verifyWebhook'. See 'verifyWebhookText' for a description of
 -- the arguments and an example of how to build the verifiers.
 --
+-- You must trust every verifier for the endpoint that received the webhook. See
+-- 'verifyWebhookText' for details.
+--
 -- Throws a 'SignetException.SignetException' if any of the other arguments
 -- can't be parsed or if the webhook is invalid.
 verifyWebhookByteString ::
@@ -129,8 +139,10 @@ verifyWebhookByteString verifiers i t p s = do
   verifyWebhook verifiers message signatures
 
 -- | Verifies a webhook. This is a wrapper around 'verifyWebhookWith' that uses
--- 'typicalTolerance' and the current time. See 'verifyWebhookText' for an example
--- of how to build the verifiers.
+-- 'typicalTolerance' and the current time.
+--
+-- You must trust every verifier for the endpoint that received the webhook. See
+-- 'verifyWebhookText' for details and an example of how to build the verifiers.
 --
 -- Throws a 'SignetException.SignetException' if the webhook is invalid.
 verifyWebhook ::
@@ -149,6 +161,9 @@ verifyWebhook verifiers message signatures = do
 --
 -- This tries the verifiers in order. It returns the first one that matched along
 -- with the signature that it matched.
+--
+-- You must trust every verifier for the endpoint that received the webhook. See
+-- 'verifyWebhookText' for details and an example of how to build the verifiers.
 verifyWebhookWith ::
   -- | Often 'typicalTolerance'.
   Tolerance.Tolerance ->
