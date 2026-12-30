@@ -53,7 +53,7 @@ verifyWebhookText ::
   Text.Text ->
   -- | The webhook's 'Signatures.Signatures'. Typically this will come from the
   -- 'Signet.Unstable.Extra.Http.hWebhookSignature' header and look like
-  -- @"v1_..."@ or @"v1a_..."@.
+  -- @"v1,..."@ or @"v1a,..."@.
   Text.Text ->
   m Signature.Signature
 verifyWebhookText v i t p s =
@@ -151,7 +151,9 @@ parseTimestamp = Timestamp.parse
 parseMessage :: ByteString.ByteString -> Either InvalidMessage.InvalidMessage Message.Message
 parseMessage = Message.parse
 
--- | Alias for 'Signatures.parse'.
+-- | Alias for 'Signatures.parse'. Malformed signatures are ignored as long as at
+-- least one known signature is well formed. Otherwise this fails with the first
+-- malformed one.
 parseSignatures ::
   ByteString.ByteString ->
   Either InvalidSignature.InvalidSignature ([UnknownSignature.UnknownSignature], Signatures.Signatures)
