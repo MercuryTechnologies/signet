@@ -2,8 +2,10 @@ module Signet.Unstable.Type.MessageTest where
 
 import qualified Control.Monad.Catch as Exception
 import qualified Data.ByteArray.Encoding as Encoding
+import qualified Data.ByteString as ByteString
 import qualified Data.ByteString.Char8 as Ascii
 import qualified Heck as Test
+import qualified Signet.Unstable.Exception.InvalidId as InvalidId
 import qualified Signet.Unstable.Exception.InvalidMessage as InvalidMessage
 import qualified Signet.Unstable.Exception.InvalidTimestamp as InvalidTimestamp
 import qualified Signet.Unstable.Extra.Either as Either
@@ -16,6 +18,10 @@ import qualified Signet.Unstable.Type.Timestamp as Timestamp
 spec :: (Exception.MonadThrow io, Monad tree) => Test.Test io tree -> tree ()
 spec test = Test.describe test "Signet.Unstable.Type.Message" $ do
   Test.describe test "parse" $ do
+    Test.it test "fails with an empty ID" $ do
+      let result = Message.parse $ Ascii.pack ".0.p"
+      Test.assertEq test result (Left (InvalidMessage.InvalidId $ InvalidId.MkInvalidId ByteString.empty))
+
     Test.it test "fails with invalid timestamp" $ do
       let timestamp = Ascii.pack "invalid"
       let byteString = Ascii.pack "i." <> timestamp <> Ascii.pack ".p"
