@@ -2,6 +2,7 @@ module Signet.UnstableTest where
 
 import qualified Control.Monad.Catch as Exception
 import qualified Control.Monad.IO.Class as MonadIO
+import qualified Data.ByteString as ByteString
 import qualified Data.ByteString.Char8 as Ascii
 import qualified Data.List.NonEmpty as NonEmpty
 import qualified Data.Text as Text
@@ -182,6 +183,18 @@ spec test = Test.describe test "Signet.Unstable" $ do
             (Ascii.pack "Hello, world!")
             (Ascii.pack "v1,IywpE5NXy+JdAScgR7j5Pt59GjmazD7iJuVsQoRZFyw=")
       Test.assertEq test result (Left (SignetException.InvalidIdException . InvalidId.MkInvalidId $ Ascii.pack "invalid.id"))
+
+    Test.it test "fails with an empty ID" $ do
+      verifier <- Either.throw . Verifier.parse $ Ascii.pack "whsec_bXlzZWNyZXRrZXkxMjM0NQ=="
+      result <-
+        Exception.try $
+          Signet.verifyWebhookByteString
+            (pure verifier)
+            ByteString.empty
+            (Ascii.pack "0")
+            (Ascii.pack "Hello, world!")
+            (Ascii.pack "v1,IywpE5NXy+JdAScgR7j5Pt59GjmazD7iJuVsQoRZFyw=")
+      Test.assertEq test result (Left (SignetException.InvalidIdException $ InvalidId.MkInvalidId ByteString.empty))
 
     Test.it test "fails with an invalid timestamp" $ do
       verifier <- Either.throw . Verifier.parse $ Ascii.pack "whsec_bXlzZWNyZXRrZXkxMjM0NQ=="

@@ -15,9 +15,11 @@ unwrap (MkId byteString) = byteString
 separator :: Word.Word8
 separator = 0x2e
 
+-- | Fails if the input is empty or contains 'separator'. An empty ID can't be
+-- used to detect duplicate webhooks.
 parse :: ByteString.ByteString -> Either InvalidId.InvalidId Id
 parse byteString = do
-  Monad.when (ByteString.any (== separator) byteString)
+  Monad.when (ByteString.null byteString || ByteString.elem separator byteString)
     . Left
     $ InvalidId.MkInvalidId byteString
   Right $ MkId byteString
