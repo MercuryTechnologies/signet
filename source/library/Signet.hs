@@ -15,6 +15,8 @@ module Signet
 
     -- * Types
     Signet.Unstable.Type.AsymmetricSignature.AsymmetricSignature (..),
+    Signet.Unstable.Type.EndpointId.EndpointId (..),
+    Signet.Unstable.parseEndpointId,
     Signet.Unstable.Type.Id.Id (..),
     Signet.Unstable.parseId,
     Signet.Unstable.renderId,
@@ -22,14 +24,16 @@ module Signet
     Signet.Unstable.parseMessage,
     Signet.Unstable.Type.Payload.Payload (..),
     Signet.Unstable.Type.PublicKey.PublicKey (..),
+    Signet.Unstable.parsePublicKey,
     Signet.Unstable.Type.Secret.Secret (..),
     Signet.Unstable.Type.SecretKey.SecretKey (..),
-    Signet.Unstable.Type.Signature.Signature (Signet.Unstable.AsymmetricSignature, Signet.Unstable.SymmetricSignature),
+    Signet.Unstable.parseSecretKey,
+    Signet.Unstable.Type.Signature.Signature (Signet.Unstable.AsymmetricSignature, Signet.Unstable.AsymmetricV2Signature, Signet.Unstable.SymmetricSignature),
     Signet.Unstable.renderSignature,
     Signet.Unstable.Type.Signatures.Signatures (..),
     Signet.Unstable.parseSignatures,
     Signet.Unstable.renderSignatures,
-    Signet.Unstable.Type.Signer.Signer (Signet.Unstable.AsymmetricSigner, Signet.Unstable.SymmetricSigner),
+    Signet.Unstable.Type.Signer.Signer (Signet.Unstable.AsymmetricSigner, Signet.Unstable.AsymmetricV2Signer, Signet.Unstable.SymmetricSigner),
     Signet.Unstable.parseSigner,
     Signet.Unstable.Type.SymmetricSignature.SymmetricSignature (..),
     Signet.Unstable.Type.Timestamp.Timestamp (..),
@@ -37,11 +41,12 @@ module Signet
     Signet.Unstable.renderTimestamp,
     Signet.Unstable.Type.Tolerance.Tolerance (..),
     Signet.Unstable.typicalTolerance,
-    Signet.Unstable.Type.Verifier.Verifier (Signet.Unstable.AsymmetricVerifier, Signet.Unstable.SymmetricVerifier),
+    Signet.Unstable.Type.Verifier.Verifier (Signet.Unstable.AsymmetricVerifier, Signet.Unstable.AsymmetricV2Verifier, Signet.Unstable.SymmetricVerifier),
     Signet.Unstable.parseVerifier,
 
     -- * Exceptions
     Signet.Unstable.Exception.InvalidAsymmetricSignature.InvalidAsymmetricSignature (..),
+    Signet.Unstable.Exception.InvalidEndpointId.InvalidEndpointId (..),
     Signet.Unstable.Exception.InvalidId.InvalidId (..),
     Signet.Unstable.Exception.InvalidMessage.InvalidMessage (..),
     Signet.Unstable.Exception.InvalidPublicKey.InvalidPublicKey (..),
@@ -61,6 +66,7 @@ where
 
 import qualified Signet.Unstable
 import qualified Signet.Unstable.Exception.InvalidAsymmetricSignature
+import qualified Signet.Unstable.Exception.InvalidEndpointId
 import qualified Signet.Unstable.Exception.InvalidId
 import qualified Signet.Unstable.Exception.InvalidMessage
 import qualified Signet.Unstable.Exception.InvalidPublicKey
@@ -77,6 +83,7 @@ import qualified Signet.Unstable.Exception.UnknownSignature
 import qualified Signet.Unstable.Exception.VerificationException
 import qualified Signet.Unstable.Extra.Http
 import qualified Signet.Unstable.Type.AsymmetricSignature
+import qualified Signet.Unstable.Type.EndpointId
 import qualified Signet.Unstable.Type.Id
 import qualified Signet.Unstable.Type.Message
 import qualified Signet.Unstable.Type.Payload

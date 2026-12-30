@@ -24,6 +24,11 @@ spec test = Test.describe test "Signet.Unstable.Type.Signature" $ do
       let result = Signature.parse $ Ascii.pack "v1a," <> byteString
       Test.assertEq test result (Left (InvalidSignature.InvalidAsymmetricSignature $ InvalidAsymmetricSignature.MkInvalidAsymmetricSignature byteString))
 
+    Test.it test "fails with invalid v2a signature" $ do
+      let byteString = Ascii.pack "invalid"
+      let result = Signature.parse $ Ascii.pack "v2a," <> byteString
+      Test.assertEq test result (Left (InvalidSignature.InvalidAsymmetricSignature $ InvalidAsymmetricSignature.MkInvalidAsymmetricSignature byteString))
+
     Test.it test "fails with invalid symmetric signature" $ do
       let byteString = Ascii.pack "invalid"
       let result = Signature.parse $ Ascii.pack "v1," <> byteString
@@ -39,6 +44,11 @@ spec test = Test.describe test "Signet.Unstable.Type.Signature" $ do
       signature <- Either.throw . fmap (Signature.Asymmetric . AsymmetricSignature.MkAsymmetricSignature) . Error.eitherCryptoError . Ed25519.signature $ Ascii.pack "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-abcdefghijklmnopqrstuvqxyz"
       Test.assertEq test (Signature.parse byteString) (Right (Right signature))
 
+    Test.it test "succeeds with valid v2a signature" $ do
+      let byteString = Ascii.pack "v2a,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVotMDEyMzQ1Njc4OS1hYmNkZWZnaGlqa2xtbm9wcXJzdHV2cXh5eg=="
+      signature <- Either.throw . fmap (Signature.AsymmetricV2 . AsymmetricSignature.MkAsymmetricSignature) . Error.eitherCryptoError . Ed25519.signature $ Ascii.pack "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-abcdefghijklmnopqrstuvqxyz"
+      Test.assertEq test (Signature.parse byteString) (Right (Right signature))
+
     Test.it test "succeeds with valid symmetric signature" $ do
       let byteString = Ascii.pack "v1,47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
       let signature = Signature.Symmetric . SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty
@@ -48,6 +58,10 @@ spec test = Test.describe test "Signet.Unstable.Type.Signature" $ do
     Test.it test "renders asymmetric signature correctly" $ do
       signature <- Either.throw . fmap (Signature.Asymmetric . AsymmetricSignature.MkAsymmetricSignature) . Error.eitherCryptoError . Ed25519.signature $ Ascii.pack "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-abcdefghijklmnopqrstuvqxyz"
       Test.assertEq test (Signature.render signature) (Ascii.pack "v1a,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVotMDEyMzQ1Njc4OS1hYmNkZWZnaGlqa2xtbm9wcXJzdHV2cXh5eg==")
+
+    Test.it test "renders v2a signature correctly" $ do
+      signature <- Either.throw . fmap (Signature.AsymmetricV2 . AsymmetricSignature.MkAsymmetricSignature) . Error.eitherCryptoError . Ed25519.signature $ Ascii.pack "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-abcdefghijklmnopqrstuvqxyz"
+      Test.assertEq test (Signature.render signature) (Ascii.pack "v2a,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVotMDEyMzQ1Njc4OS1hYmNkZWZnaGlqa2xtbm9wcXJzdHV2cXh5eg==")
 
     Test.it test "renders symmetric signature correctly" $ do
       let signature = Signature.Symmetric . SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty

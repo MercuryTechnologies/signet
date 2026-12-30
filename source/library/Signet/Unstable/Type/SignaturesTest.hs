@@ -49,6 +49,11 @@ spec test = Test.describe test "Signet.Unstable.Type.Signatures" $ do
       let byteString = Ascii.pack "v1a," <> x
       Test.assertEq test (Signatures.parse byteString) (Left (InvalidSignature.InvalidAsymmetricSignature $ InvalidAsymmetricSignature.MkInvalidAsymmetricSignature x))
 
+    Test.it test "fails with an invalid v2a signature" $ do
+      let x = Ascii.pack "invalid"
+      let byteString = Ascii.pack "v2a," <> x
+      Test.assertEq test (Signatures.parse byteString) (Left (InvalidSignature.InvalidAsymmetricSignature $ InvalidAsymmetricSignature.MkInvalidAsymmetricSignature x))
+
     Test.it test "succeeds with an unknown signature" $ do
       let byteString = Ascii.pack "unknown"
       Test.assertEq test (Signatures.parse byteString) (Right ([UnknownSignature.MkUnknownSignature byteString], Signatures.MkSignatures []))
@@ -61,6 +66,16 @@ spec test = Test.describe test "Signet.Unstable.Type.Signatures" $ do
     Test.it test "ignores a malformed signature before a valid one" $ do
       let signature = Signature.Symmetric . SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty
       let byteString = Ascii.pack "v1a,invalid v1,47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+      Test.assertEq test (Signatures.parse byteString) (Right ([], Signatures.MkSignatures [signature]))
+
+    Test.it test "ignores a malformed v2a signature after a valid one" $ do
+      signature <- Either.throw . fmap (Signature.AsymmetricV2 . AsymmetricSignature.MkAsymmetricSignature) . Error.eitherCryptoError . Ed25519.signature $ Ascii.pack "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-abcdefghijklmnopqrstuvqxyz"
+      let byteString = Ascii.pack "v2a,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVotMDEyMzQ1Njc4OS1hYmNkZWZnaGlqa2xtbm9wcXJzdHV2cXh5eg== v2a,invalid"
+      Test.assertEq test (Signatures.parse byteString) (Right ([], Signatures.MkSignatures [signature]))
+
+    Test.it test "ignores a malformed v2a signature before a valid one" $ do
+      signature <- Either.throw . fmap (Signature.AsymmetricV2 . AsymmetricSignature.MkAsymmetricSignature) . Error.eitherCryptoError . Ed25519.signature $ Ascii.pack "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-abcdefghijklmnopqrstuvqxyz"
+      let byteString = Ascii.pack "v2a,invalid v2a,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVotMDEyMzQ1Njc4OS1hYmNkZWZnaGlqa2xtbm9wcXJzdHV2cXh5eg=="
       Test.assertEq test (Signatures.parse byteString) (Right ([], Signatures.MkSignatures [signature]))
 
     Test.it test "returns unknown signatures when ignoring a malformed one" $ do
@@ -84,6 +99,10 @@ spec test = Test.describe test "Signet.Unstable.Type.Signatures" $ do
     Test.it test "renders one signature" $ do
       let signatures = Signatures.MkSignatures . pure . Signature.Symmetric . SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty
       Test.assertEq test (Signatures.render signatures) (Ascii.pack "v1,47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=")
+
+    Test.it test "renders one v2a signature" $ do
+      signature <- Either.throw . fmap (Signature.AsymmetricV2 . AsymmetricSignature.MkAsymmetricSignature) . Error.eitherCryptoError . Ed25519.signature $ Ascii.pack "ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-abcdefghijklmnopqrstuvqxyz"
+      Test.assertEq test (Signatures.render $ Signatures.MkSignatures [signature]) (Ascii.pack "v2a,QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVotMDEyMzQ1Njc4OS1hYmNkZWZnaGlqa2xtbm9wcXJzdHV2cXh5eg==")
 
     Test.it test "renders many signatures" $ do
       let symmetricSignature = SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty
