@@ -49,7 +49,7 @@ library
   build-depends:
     bytestring ^>=0.12,
     case-insensitive ^>=1.2.1.0,
-    crypton ^>=1.1 || ^>=2.1 || ^>=2.3,
+    crypton ^>=1.1 || ^>=2.1 || ^>=2.2 || ^>=2.3,
     exceptions ^>=0.10.7,
     http-types ^>=0.12.4,
     ram ^>=0.22,
