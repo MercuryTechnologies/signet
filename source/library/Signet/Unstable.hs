@@ -6,6 +6,8 @@ import qualified Control.Monad.Catch as Exception
 import qualified Control.Monad.IO.Class as MonadIO
 import qualified Data.Bifunctor as Bifunctor
 import qualified Data.ByteString as ByteString
+import qualified Data.List.NonEmpty as NonEmpty
+import qualified Data.Semigroup as Semigroup
 import qualified Data.Text as Text
 import qualified Data.Text.Encoding as Text
 import qualified Data.Time as Time
@@ -40,15 +42,36 @@ import qualified Signet.Unstable.Type.Verifier as Verifier
 -- | Verifies a webhook with 'Text.Text' values. This is a wrapper around
 -- 'verifyWebhookByteString' that assumes all values are encoded as UTF-8.
 --
--- Throws a 'SignetException.SignetException' if any of the arguments can't be
--- parsed or if the webhook is invalid.
+-- The webhook is valid if any of the verifiers match any of the signatures. Use
+-- 'pure' if you only have one verifier. Use more than one to rotate keys or to
+-- move from one scheme to another. For example, this accepts both @v2a@ and an
+-- older scheme:
+--
+-- > getVerifiers :: IO (NonEmpty Verifier)
+-- > getVerifiers = do
+-- >   -- For v2a. The producer gives you both of these.
+-- >   endpointId <- either throwIO pure $ parseEndpointId "ep_..."
+-- >   publicKey <- either throwIO pure $ parsePublicKey "whpk_..."
+-- >   let newVerifier = AsymmetricV2Verifier endpointId publicKey
+-- >   -- For v1 ("whsec_...") or v1a ("whpk_...").
+-- >   oldVerifier <- either throwIO pure $ parseVerifier "whsec_..."
+-- >   pure $ newVerifier :| [oldVerifier]
+--
+-- It's best to do that once when your program starts. That way you find out
+-- about an invalid key right away instead of when you receive a webhook.
+--
+-- This returns the first verifier that matched along with the signature that it
+-- matched. When rotating keys, use that to check that nothing needs the old key
+-- before you remove it. For that to work, put the new key before the old one,
+-- because webhooks may be signed with both.
+--
+-- Throws a 'SignetException.SignetException' if any of the other arguments
+-- can't be parsed or if the webhook is invalid.
 verifyWebhookText ::
   (MonadIO.MonadIO m, Exception.MonadThrow m) =>
-  -- | A 'Verifier.Verifier' for the webhook. Typically this will be
-  -- @"whsec_..."@ or @"whpk_..."@. This is parsed with 'parseVerifier', so it
-  -- can't verify @v2a@ signatures. For those, use 'verifyWebhook' with
-  -- 'AsymmetricV2Verifier'.
-  Text.Text ->
+  -- | The 'Verifier.Verifier's to try, in order. Use 'parseVerifier' for @v1@
+  -- and @v1a@, or 'AsymmetricV2Verifier' for @v2a@.
+  NonEmpty.NonEmpty Verifier.Verifier ->
   -- | The webhook's unique 'Id.Id'. Typically this will come from the
   -- 'Signet.Unstable.Extra.Http.hWebhookId' header and look like @"msg_..."@.
   Text.Text ->
@@ -62,12 +85,12 @@ verifyWebhookText ::
   Text.Text ->
   -- | The webhook's 'Signatures.Signatures'. Typically this will come from the
   -- 'Signet.Unstable.Extra.Http.hWebhookSignature' header and look like
-  -- @"v1,..."@ or @"v1a,..."@.
+  -- @"v1,..."@, @"v1a,..."@, or @"v2a,..."@.
   Text.Text ->
-  m Signature.Signature
-verifyWebhookText v i t p s =
+  m (Verifier.Verifier, Signature.Signature)
+verifyWebhookText verifiers i t p s =
   verifyWebhookByteString
-    (Text.encodeUtf8 v)
+    verifiers
     (Text.encodeUtf8 i)
     (Text.encodeUtf8 t)
     (Text.encodeUtf8 p)
@@ -75,14 +98,14 @@ verifyWebhookText v i t p s =
 
 -- | Verifies a webhook with 'ByteString.ByteString' values. This is a
 -- wrapper around 'verifyWebhook'. See 'verifyWebhookText' for a description of
--- the arguments.
+-- the arguments and an example of how to build the verifiers.
 --
--- Throws a 'SignetException.SignetException' if any of the arguments can't be
--- parsed or if the webhook is invalid.
+-- Throws a 'SignetException.SignetException' if any of the other arguments
+-- can't be parsed or if the webhook is invalid.
 verifyWebhookByteString ::
   (MonadIO.MonadIO m, Exception.MonadThrow m) =>
-  -- | 'Verifier.Verifier'
-  ByteString.ByteString ->
+  -- | 'Verifier.Verifier's
+  NonEmpty.NonEmpty Verifier.Verifier ->
   -- | 'Id.Id'
   ByteString.ByteString ->
   -- | 'Timestamp.Timestamp'
@@ -91,9 +114,8 @@ verifyWebhookByteString ::
   ByteString.ByteString ->
   -- | 'Signatures.Signatures'
   ByteString.ByteString ->
-  m Signature.Signature
-verifyWebhookByteString v i t p s = do
-  verifier <- Either.throw . Bifunctor.first SignetException.InvalidVerifierException $ parseVerifier v
+  m (Verifier.Verifier, Signature.Signature)
+verifyWebhookByteString verifiers i t p s = do
   id_ <- Either.throw . Bifunctor.first SignetException.InvalidIdException $ parseId i
   timestamp <- Either.throw . Bifunctor.first SignetException.InvalidTimestampException $ parseTimestamp t
   let payload = Payload.MkPayload p
@@ -104,44 +126,49 @@ verifyWebhookByteString v i t p s = do
             Message.payload = payload
           }
   (_, signatures) <- Either.throw . Bifunctor.first SignetException.InvalidSignatureException $ parseSignatures s
-  verifyWebhook verifier message signatures
+  verifyWebhook verifiers message signatures
 
 -- | Verifies a webhook. This is a wrapper around 'verifyWebhookWith' that uses
--- 'typicalTolerance' and the current time.
+-- 'typicalTolerance' and the current time. See 'verifyWebhookText' for an example
+-- of how to build the verifiers.
 --
 -- Throws a 'SignetException.SignetException' if the webhook is invalid.
 verifyWebhook ::
   (MonadIO.MonadIO m, Exception.MonadThrow m) =>
-  Verifier.Verifier ->
+  NonEmpty.NonEmpty Verifier.Verifier ->
   Message.Message ->
   Signatures.Signatures ->
-  m Signature.Signature
-verifyWebhook verifier message signatures = do
+  m (Verifier.Verifier, Signature.Signature)
+verifyWebhook verifiers message signatures = do
   now <- MonadIO.liftIO Time.getCurrentTime
-  Either.throw $ verifyWebhookWith typicalTolerance now verifier message signatures
+  Either.throw $ verifyWebhookWith typicalTolerance now verifiers message signatures
 
 -- | Verifies a webhook. This is the lowest-level function that gives you the
 -- most control. If you're looking for something that's easier to use and
 -- assumes some reasonable defaults, consider 'verifyWebhook'.
+--
+-- This tries the verifiers in order. It returns the first one that matched along
+-- with the signature that it matched.
 verifyWebhookWith ::
   -- | Often 'typicalTolerance'.
   Tolerance.Tolerance ->
   -- | Usually 'Time.getCurrentTime'.
   Time.UTCTime ->
   -- | See 'parseVerifier'. Or 'AsymmetricV2Verifier' for @v2a@.
-  Verifier.Verifier ->
+  NonEmpty.NonEmpty Verifier.Verifier ->
   -- | See 'parseMessage'. Or 'Message.MkMessage' along with 'parseId',
   -- 'parseTimestamp', and 'Payload.MkPayload'.
   Message.Message ->
   -- | See 'parseSignatures'.
   Signatures.Signatures ->
-  Either SignetException.SignetException Signature.Signature
-verifyWebhookWith tolerance now verifier message signatures = do
+  Either SignetException.SignetException (Verifier.Verifier, Signature.Signature)
+verifyWebhookWith tolerance now verifiers message signatures = do
   Bifunctor.first SignetException.ToleranceException
     . Tolerance.check tolerance now
     $ Message.timestamp message
-  Bifunctor.first SignetException.VerificationException $
-    Verifier.verify verifier message signatures
+  Bifunctor.first SignetException.VerificationException
+    . Semigroup.sconcat
+    $ fmap (\verifier -> (,) verifier <$> Verifier.verify verifier message signatures) verifiers
 
 -- | Alias for 'Tolerance.typical'.
 typicalTolerance :: Tolerance.Tolerance
