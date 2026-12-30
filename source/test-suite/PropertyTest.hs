@@ -80,8 +80,7 @@ differentPayloadFails =
         let secret = parseOrThrow Secret.parse rawSecret
         let signature = Signer.sign (Signer.Symmetric secret) message
         let actual = Verifier.verify (Verifier.Symmetric secret) message {Message.payload = payload} (Signatures.MkSignatures [signature])
-        let expected = Left . VerificationException.MkVerificationException $ Message.id_ message
-        payload /= Message.payload message QuickCheck.==> actual QuickCheck.=== expected
+        payload /= Message.payload message QuickCheck.==> actual QuickCheck.=== Left (VerificationException.MkVerificationException $ Message.id_ message)
 
 -- | Unknown and malformed signatures shouldn't prevent a valid one from being
 -- verified, no matter where they are.
