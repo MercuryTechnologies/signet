@@ -132,9 +132,11 @@ library
 test-suite signet-test-suite
   import: library
   build-depends:
+    bytestring ^>=0.12,
     signet,
     tasty ^>=1.4 || ^>=1.5.3,
     tasty-hunit ^>=0.10.2,
+    tasty-quickcheck ^>=0.11.1,
     transformers ^>=0.6.1.0,
 
   ghc-options:
@@ -143,4 +145,5 @@ test-suite signet-test-suite
 
   hs-source-dirs: source/test-suite
   main-is: Main.hs
+  other-modules: PropertyTest
   type: exitcode-stdio-1.0
