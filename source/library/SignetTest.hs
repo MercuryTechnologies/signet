@@ -1,6 +1,7 @@
 module SignetTest where
 
 import qualified Control.Monad.Catch as Exception
+import qualified Control.Monad.IO.Class as MonadIO
 import qualified Heck as Test
 import qualified Signet.Unstable.Exception.InvalidAsymmetricSignatureTest
 import qualified Signet.Unstable.Exception.InvalidIdTest
@@ -36,7 +37,7 @@ import qualified Signet.Unstable.Type.ToleranceTest
 import qualified Signet.Unstable.Type.VerifierTest
 import qualified Signet.UnstableTest
 
-spec :: (Exception.MonadCatch io, Monad tree) => Test.Test io tree -> tree ()
+spec :: (Exception.MonadCatch io, MonadIO.MonadIO io, Monad tree) => Test.Test io tree -> tree ()
 spec test = do
   Signet.Unstable.Exception.InvalidAsymmetricSignatureTest.spec test
   Signet.Unstable.Exception.InvalidIdTest.spec test
