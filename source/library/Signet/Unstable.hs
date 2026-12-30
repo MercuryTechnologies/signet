@@ -53,7 +53,7 @@ verifyWebhookText ::
   Text.Text ->
   -- | The webhook's 'Signatures.Signatures'. Typically this will come from the
   -- 'Signet.Unstable.Extra.Http.hWebhookSignature' header and look like
-  -- @"v1_..."@ or @"v1a_..."@.
+  -- @"v1,..."@ or @"v1a,..."@.
   Text.Text ->
   m Signature.Signature
 verifyWebhookText v i t p s =
