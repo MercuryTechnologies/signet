@@ -36,12 +36,12 @@ spec test = Test.describe test "Signet.Unstable.Type.Verifier" $ do
     Test.it test "fails with invalid input" $ do
       let byteString = Ascii.pack "invalid"
       let actual = Verifier.parse byteString
-      Test.assertEq test actual (Left (InvalidVerifier.MkInvalidVerifier byteString))
+      Test.assertEq test actual (Left InvalidVerifier.MkInvalidVerifier)
 
     Test.it test "fails with an empty secret" $ do
       let byteString = Ascii.pack "whsec_"
       let actual = Verifier.parse byteString
-      Test.assertEq test actual (Left (InvalidVerifier.MkInvalidVerifier byteString))
+      Test.assertEq test actual (Left InvalidVerifier.MkInvalidVerifier)
 
   Test.describe test "render" $ do
     Test.it test "works with a public key" $ do

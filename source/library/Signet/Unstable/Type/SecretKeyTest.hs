@@ -15,12 +15,12 @@ spec test = Test.describe test "Signet.Unstable.Type.SecretKey" $ do
     Test.it test "fails with invalid prefix" $ do
       let byteString = Ascii.pack "invalid"
       let result = SecretKey.parse byteString
-      Test.assertEq test result (Left (InvalidSecretKey.MkInvalidSecretKey byteString))
+      Test.assertEq test result (Left InvalidSecretKey.MkInvalidSecretKey)
 
     Test.it test "fails with invalid input" $ do
       let byteString = Ascii.pack "whsk_invalid"
       let result = SecretKey.parse byteString
-      Test.assertEq test result (Left (InvalidSecretKey.MkInvalidSecretKey byteString))
+      Test.assertEq test result (Left InvalidSecretKey.MkInvalidSecretKey)
 
     Test.it test "succeeds with valid input" $ do
       let result = SecretKey.parse $ Ascii.pack "whsk_QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU="

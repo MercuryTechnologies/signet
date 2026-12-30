@@ -20,7 +20,7 @@ prefix :: ByteString.ByteString
 prefix = Ascii.pack "whsec_"
 
 parse :: ByteString.ByteString -> Either InvalidSecret.InvalidSecret Secret
-parse prefixed = Maybe.note (InvalidSecret.MkInvalidSecret prefixed) $ do
+parse prefixed = Maybe.note InvalidSecret.MkInvalidSecret $ do
   encoded <- ByteString.stripPrefix prefix prefixed
   scrubbedBytes <- Either.hush $ Encoding.convertFromBase Encoding.Base64 encoded
   -- Anyone can compute an HMAC with an empty key.
