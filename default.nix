@@ -9,13 +9,6 @@ let
 in
 pkgs.haskellPackages.developPackage {
   root = ./.;
-  # Signet doesn't support crypton 1.1 yet, but Hoogle's dependencies need it. So
-  # use an older crypton for Signet and get Hoogle from the normal package set.
-  # Both of these can be removed once Signet supports crypton 1.1.
-  source-overrides = {
-    crypton = "1.0.6";
-  };
-  overrides = _: _: { inherit (pkgs.haskellPackages) hoogle; };
   modifier =
     drv:
     pkgs.haskell.lib.addBuildTools drv (
