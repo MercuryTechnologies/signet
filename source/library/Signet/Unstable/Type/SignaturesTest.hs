@@ -53,6 +53,29 @@ spec test = Test.describe test "Signet.Unstable.Type.Signatures" $ do
       let byteString = Ascii.pack "unknown"
       Test.assertEq test (Signatures.parse byteString) (Right ([UnknownSignature.MkUnknownSignature byteString], Signatures.MkSignatures []))
 
+    Test.it test "ignores a malformed signature after a valid one" $ do
+      let signature = Signature.Symmetric . SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty
+      let byteString = Ascii.pack "v1,47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU= v1,invalid"
+      Test.assertEq test (Signatures.parse byteString) (Right ([], Signatures.MkSignatures [signature]))
+
+    Test.it test "ignores a malformed signature before a valid one" $ do
+      let signature = Signature.Symmetric . SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty
+      let byteString = Ascii.pack "v1a,invalid v1,47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+      Test.assertEq test (Signatures.parse byteString) (Right ([], Signatures.MkSignatures [signature]))
+
+    Test.it test "returns unknown signatures when ignoring a malformed one" $ do
+      let signature = Signature.Symmetric . SymmetricSignature.MkSymmetricSignature $ Hash.hash ByteString.empty
+      let byteString = Ascii.pack "unknown v1,invalid v1,47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+      Test.assertEq test (Signatures.parse byteString) (Right ([UnknownSignature.MkUnknownSignature $ Ascii.pack "unknown"], Signatures.MkSignatures [signature]))
+
+    Test.it test "fails with unknown and malformed signatures" $ do
+      let byteString = Ascii.pack "unknown v1,invalid"
+      Test.assertEq test (Signatures.parse byteString) (Left (InvalidSignature.InvalidSymmetricSignature . InvalidSymmetricSignature.MkInvalidSymmetricSignature $ Ascii.pack "invalid"))
+
+    Test.it test "fails with the first of many malformed signatures" $ do
+      let byteString = Ascii.pack "v1a,first v1,second"
+      Test.assertEq test (Signatures.parse byteString) (Left (InvalidSignature.InvalidAsymmetricSignature . InvalidAsymmetricSignature.MkInvalidAsymmetricSignature $ Ascii.pack "first"))
+
   Test.describe test "render" $ do
     Test.it test "renders no signatures" $ do
       let signatures = Signatures.MkSignatures []
