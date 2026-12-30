@@ -100,7 +100,7 @@ genByteString :: QuickCheck.Gen ByteString.ByteString
 genByteString = ByteString.pack <$> QuickCheck.arbitrary
 
 genId :: QuickCheck.Gen ByteString.ByteString
-genId = ByteString.filter (/= Id.separator) <$> genByteString
+genId = QuickCheck.suchThat (ByteString.filter (/= Id.separator) <$> genByteString) $ not . ByteString.null
 
 -- | Generates timestamps from 1970 through 9999.
 genTimestamp :: QuickCheck.Gen ByteString.ByteString
